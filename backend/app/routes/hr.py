@@ -369,11 +369,16 @@ def delete_employee(
 # --- Attendance ---
 @router.get("/attendance")
 def list_attendance(employee_id: Optional[int] = None, att_date: Optional[str] = None,
+                    brand_id: Optional[int] = None,
                     db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     q = db.query(Attendance)
     staff_emp_ids = _staff_emp_ids(db, user)
     if staff_emp_ids is not None:
         q = q.filter(Attendance.employee_id.in_(staff_emp_ids)) if staff_emp_ids else q.filter(False)
+    bb_ids = _brand_branch_ids(db, brand_id, user)
+    if bb_ids is not None:
+        emp_ids = [e.id for e in db.query(Employee.id).filter(Employee.branch_id.in_(bb_ids)).all()]
+        q = q.filter(Attendance.employee_id.in_(emp_ids)) if emp_ids else q.filter(False)
     if employee_id:
         q = q.filter(Attendance.employee_id == employee_id)
     if att_date:
@@ -1955,13 +1960,22 @@ def _contract_to_dict(c):
     }
 
 
+def _scope_contract_brand(q, brand_id: Optional[int], user: User):
+    allowed = user.get_allowed_brands()
+    if brand_id:
+        if allowed and brand_id not in allowed:
+            return q.filter(False)
+        return q.filter(Contract.brand_id == brand_id)
+    if allowed:
+        return q.filter(Contract.brand_id.in_(allowed))
+    return q
+
+
 @router.get("/contracts")
 def list_contracts(brand_id: Optional[int] = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if user.role not in SALARY_VISIBLE_ROLES:
         raise HTTPException(403, "Not authorized")
-    q = db.query(Contract)
-    if brand_id:
-        q = q.filter(Contract.brand_id == brand_id)
+    q = _scope_contract_brand(db.query(Contract), brand_id, user)
     rows = q.order_by(Contract.id.desc()).all()
     return [_contract_to_dict(c) for c in rows]
 
@@ -2059,8 +2073,7 @@ def list_contract_reminders(
         raise HTTPException(403, "Not authorized")
     q = db.query(ContractPayment, Contract).join(Contract, Contract.id == ContractPayment.contract_id)\
         .filter(ContractPayment.status != "paid", Contract.status == "active")
-    if brand_id:
-        q = q.filter(Contract.brand_id == brand_id)
+    q = _scope_contract_brand(q, brand_id, user)
     today = date.today()
     out = []
     seen_contracts = set()
