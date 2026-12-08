@@ -5,8 +5,9 @@ import { useBrand } from "../contexts/BrandContext";
 import {
   LayoutDashboard, Receipt, Users, LogOut, Menu, X, Banknote, Settings, FileText,
   Building2, ChevronDown, Globe, IdCard, CalendarCheck, HandCoins, Wallet,
-  PanelLeftClose, PanelLeftOpen, Languages, ChevronsUpDown, Check,
+  PanelLeftClose, PanelLeftOpen, Languages, ChevronsUpDown, Check, MessageCircle,
 } from "lucide-react";
+import { useWhatsApp } from "./whatsappApi";
 import { useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
 import { Avatar } from "./ui";
@@ -26,6 +27,7 @@ const NAV_GROUPS: NavGroup[] = [
     { path: "/attendance", icon: CalendarCheck, key: "attendance" },
     { path: "/payroll", icon: Wallet, key: "payroll", roles: ["owner", "manager", "accountant"] },
     { path: "/eos", icon: HandCoins, key: "eos", roles: ["owner", "manager", "accountant", "personnel", "personnel_manager"] },
+    { path: "/whatsapp", icon: MessageCircle, key: "whatsapp" },
   ]},
   { key: "nav_compliance", items: [
     { path: "/renewals", icon: IdCard, key: "renewals", roles: ["owner", "manager", "accountant", "personnel", "personnel_manager"] },
@@ -87,7 +89,9 @@ export default function Layout() {
       ? (isAr && selectedBrand.name_ar ? selectedBrand.name_ar : selectedBrand.name_en)
       : t("select_company");
 
+  const wa = useWhatsApp();
   const visible = (item: NavItem) => {
+    if (item.key === "whatsapp") return wa.can_send;
     if (item.roles && !item.roles.includes(user?.role || "")) return false;
     if (["personnel", "personnel_manager"].includes(user?.role || "") && !PERSONNEL_NAV.includes(item.key)) return false;
     if (user?.role === "owner" || !user?.allowed_tabs) return true;

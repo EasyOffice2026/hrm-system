@@ -8,7 +8,7 @@ from sqlalchemy import inspect, text
 from app.database import Base, engine, UPLOAD_DIR, SessionLocal
 from app.models import *  # noqa: F401,F403 — register all models
 from app.utils.auth import hash_password
-from app.routes import auth, branches, expenses, hr, dashboard, cash, export, email, users, renewals, eos
+from app.routes import auth, branches, expenses, hr, dashboard, cash, export, email, users, renewals, eos, whatsapp
 
 app = FastAPI(title="HRM System")
 
@@ -34,6 +34,7 @@ app.include_router(email.router)
 app.include_router(users.router)
 app.include_router(renewals.router)
 app.include_router(eos.router)
+app.include_router(whatsapp.router)
 
 
 @app.get("/healthz")
@@ -65,6 +66,14 @@ def startup():
     _ensure_columns()
     _seed_data()
     _seed_renewals()
+    from app.services.whatsapp_worker import start_worker
+    start_worker()
+
+
+@app.on_event("shutdown")
+def shutdown():
+    from app.services.whatsapp_worker import stop_worker
+    stop_worker()
 
 
 # Columns added after the initial schema; create_all() does not alter existing tables.
@@ -72,6 +81,12 @@ _ADDED_COLUMNS = [
     ("users", "expires_at", "TIMESTAMP"),
     ("users", "last_login_at", "TIMESTAMP"),
     ("users", "login_count", "INTEGER NOT NULL DEFAULT 0"),
+    ("employees", "nationality", "VARCHAR"),
+    ("employees", "department", "VARCHAR"),
+    ("employees", "whatsapp_number", "VARCHAR"),
+    ("employees", "preferred_language", "VARCHAR"),
+    ("employees", "whatsapp_opt_in", "BOOLEAN DEFAULT TRUE"),
+    ("employees", "whatsapp_last_inbound_at", "TIMESTAMP"),
 ]
 
 

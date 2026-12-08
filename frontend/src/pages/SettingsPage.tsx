@@ -3,6 +3,7 @@ import { Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { apiGet, apiFetch } from "../contexts/api";
 import BrandManagementPage from "./BrandManagementPage";
+import WhatsAppSettings from "../components/WhatsAppSettings";
 import { useAuth } from "../contexts/AuthContext";
 
 interface SmtpConfig {
@@ -311,6 +312,7 @@ export default function SettingsPage() {
     { key: "renewals", label: "renewals" },
     { key: "eos", label: "eos" },
     { key: "contracts", label: "tab_contracts" },
+    { key: "whatsapp", label: "tab_whatsapp" },
   ];
   const ALL_HR_TABS = [
     { key: "hr_employees", label: "tab_hr_employees" },
@@ -387,6 +389,8 @@ export default function SettingsPage() {
           <BrandManagementPage />
         </div>
       )}
+
+      {currentUser?.role === "owner" && <WhatsAppSettings />}
 
       {/* Branch Management (owner, manager, accountant) */}
       {["owner", "manager", "accountant"].includes(currentUser?.role || "") && (

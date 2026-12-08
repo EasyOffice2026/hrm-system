@@ -36,6 +36,12 @@ class Employee(Base):
     last_working_date = Column(Date, nullable=True)  # actual last day of work
     residency_expiry = Column(Date, nullable=True)
     health_card_expiry = Column(Date, nullable=True)
+    nationality = Column(String, nullable=True)
+    department = Column(String, nullable=True)
+    whatsapp_number = Column(String, nullable=True)  # E.164, e.g. +96550000000; falls back to phone
+    preferred_language = Column(String, nullable=True)  # en, ar, hi, ml, ta, ur, bn, tl, ne, si
+    whatsapp_opt_in = Column(Boolean, default=True)
+    whatsapp_last_inbound_at = Column(DateTime, nullable=True)  # opens the 24h free-text window
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 

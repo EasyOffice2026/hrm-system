@@ -11,6 +11,7 @@ from app.models.renewal import (
     RenewalType, CompanyLicense, EmployeeDocument, RenewalRequest, RenewalRequestLine, RenewalRequestLog,
 )
 from app.models.eos import EosSettlement
+from app.models.whatsapp import WhatsAppSettings, WhatsAppBroadcast, WhatsAppMessage, WhatsAppTranslation
 
 __all__ = [
     "Branch", "User",
@@ -21,4 +22,5 @@ __all__ = [
     "SmtpSettings",
     "RenewalType", "CompanyLicense", "EmployeeDocument", "RenewalRequest", "RenewalRequestLine", "RenewalRequestLog",
     "EosSettlement",
+    "WhatsAppSettings", "WhatsAppBroadcast", "WhatsAppMessage", "WhatsAppTranslation",
 ]

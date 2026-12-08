@@ -14,6 +14,7 @@ import CashPage from "./pages/CashPage";
 import SettingsPage from "./pages/SettingsPage";
 import ContractsPage from "./pages/ContractsPage";
 import RenewalsPage from "./pages/RenewalsPage";
+import WhatsAppPage from "./pages/WhatsAppPage";
 import { useState, useEffect } from "react";
 import "./i18n";
 
@@ -50,6 +51,7 @@ function ProtectedRoutes() {
         <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/cash" element={<CashPage />} />
         <Route path="/contracts" element={isPersonnel ? <Navigate to="/" /> : <ContractsPage />} />
+        <Route path="/whatsapp" element={isPersonnel ? <Navigate to="/" /> : <WhatsAppPage />} />
         <Route path="/settings" element={isPersonnel ? <Navigate to="/" /> : <SettingsPage />} />
         <Route path="*" element={<Navigate to="/" />} />
         <Route path="/brands" element={<BrandSelectPage onSelect={() => setBrandChosen(true)} />} />

@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { apiGet, apiPost, apiFetch, apiDownload } from "../contexts/api";
 import { useBrand } from "../contexts/BrandContext";
 import { Avatar, Badge, EmptyState, type Tone } from "../components/ui";
-import { Users, Wallet, Download, FileSpreadsheet, FileText, X, Plus, Search, Pencil, Trash2 } from "lucide-react";
+import { Users, Wallet, Download, FileSpreadsheet, FileText, X, Plus, Search, Pencil, Trash2, MessageCircle } from "lucide-react";
+import { WhatsAppComposeModal } from "../components/whatsapp";
+import { useWhatsApp } from "../components/whatsappApi";
 
 interface Branch { id: number; name: string; name_ar?: string; }
 interface Employee {
@@ -14,6 +16,8 @@ interface Employee {
   iban: string; bank_name: string; salary_transfer_method: string; employer: string;
   join_date: string; termination_date: string | null; last_working_date: string | null;
   residency_expiry: string | null; health_card_expiry: string | null; is_active: boolean;
+  nationality?: string; department?: string; whatsapp_number?: string; preferred_language?: string;
+  whatsapp_opt_in?: boolean;
 }
 interface SalaryRecord {
   id: number; employee_id: number; staff_no: string; name: string; name_ar: string;
@@ -183,6 +187,8 @@ export default function HRPage({ mode = "hr" }: { mode?: "hr" | "payroll" }) {
   const isManager = currentUser.role === "owner" || currentUser.role === "manager" || currentUser.role === "accountant";
   const isPersonnel = ["personnel", "personnel_manager"].includes(currentUser.role);
   const canViewSalary = ["owner", "manager", "accountant"].includes(currentUser.role);
+  const wa = useWhatsApp();
+  const [waEmployee, setWaEmployee] = useState<Employee | null>(null);
 
   useEffect(() => {
     apiGet("/api/branches/").then((b: any[]) => setBranches(b));
@@ -973,6 +979,42 @@ ${slip.advance > 0 ? `<div class="row"><span>Advance / سلفة</span><span clas
                     placeholder="8 digits" defaultValue={editingEmp?.phone || ""} className="w-full px-3 py-2 border rounded-lg text-sm" />
                 </div>
                 <div>
+                  <label className="block text-sm font-medium mb-1">{t("nationality")}</label>
+                  <input name="nationality" list="nationality-options" defaultValue={editingEmp?.nationality || ""} className="w-full px-3 py-2 border rounded-lg text-sm" />
+                  <datalist id="nationality-options">
+                    {["Kuwaiti", "Egyptian", "Indian", "Pakistani", "Bangladeshi", "Filipino", "Nepali", "Sri Lankan", "Syrian", "Jordanian", "Lebanese"].map(n => <option key={n} value={n} />)}
+                  </datalist>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">{t("department")}</label>
+                  <input name="department" list="department-options" defaultValue={editingEmp?.department || ""} className="w-full px-3 py-2 border rounded-lg text-sm" />
+                  <datalist id="department-options">
+                    {Array.from(new Set(employees.map(e => e.department).filter(Boolean))).map(d => <option key={d} value={d} />)}
+                  </datalist>
+                </div>
+                {wa.enabled && (<>
+                <div>
+                  <label className="block text-sm font-medium mb-1">{t("wa_number")}</label>
+                  <input name="whatsapp_number" dir="ltr" placeholder="+965XXXXXXXX" defaultValue={editingEmp?.whatsapp_number || ""}
+                    title={t("wa_number_hint")} className="w-full px-3 py-2 border rounded-lg text-sm" />
+                  <p className="text-[11px] text-gray-400 mt-0.5">{t("wa_number_hint")}</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">{t("wa_preferred_language")}</label>
+                  <select name="preferred_language" defaultValue={editingEmp?.preferred_language || ""} className="w-full px-3 py-2 border rounded-lg text-sm">
+                    <option value="">{t("wa_language_auto")}</option>
+                    {wa.languages.map(l => <option key={l.code} value={l.code}>{l.name} · {l.native}</option>)}
+                  </select>
+                </div>
+                <div className="flex items-end pb-2">
+                  <input type="hidden" name="whatsapp_opt_in" value="false" />
+                  <label className="inline-flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="whatsapp_opt_in" value="true" defaultChecked={editingEmp ? editingEmp.whatsapp_opt_in !== false : true} />
+                    {t("wa_opt_in")}
+                  </label>
+                </div>
+                </>)}
+                <div>
                   <label className="block text-sm font-medium mb-1">{t("work_permit_salary")}</label>
                   <input type="number" step="0.001" name="work_permit_salary" defaultValue={editingEmp?.work_permit_salary || 0} className="w-full px-3 py-2 border rounded-lg text-sm" />
                 </div>
@@ -1119,6 +1161,13 @@ ${slip.advance > 0 ? `<div class="row"><span>Advance / سلفة</span><span clas
                         {!isPersonnel && (
                           <button onClick={() => startEditEmp(emp)} title={t("edit")} className="p-1.5 rounded-md text-gray-500 hover:text-emerald-700 hover:bg-emerald-50">
                             <Pencil size={15} />
+                          </button>
+                        )}
+                        {wa.can_send && (
+                          <button onClick={() => setWaEmployee(emp)} title={t("wa_send_whatsapp")}
+                            disabled={!(emp.whatsapp_number || /^\d{8}$/.test(emp.phone || "")) || emp.whatsapp_opt_in === false}
+                            className="p-1.5 rounded-md text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 disabled:opacity-30 disabled:hover:bg-transparent">
+                            <MessageCircle size={15} />
                           </button>
                         )}
                         <button onClick={() => printEmployeeForm(emp)} title="PDF" className="p-1.5 rounded-md text-gray-500 hover:text-purple-700 hover:bg-purple-50">
@@ -2413,6 +2462,7 @@ ${slip.advance > 0 ? `<div class="row"><span>Advance / سلفة</span><span clas
       )}
 
 
+      {waEmployee && <WhatsAppComposeModal employee={waEmployee} status={wa} onClose={() => setWaEmployee(null)} />}
     </div>
   );
 }

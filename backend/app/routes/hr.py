@@ -186,6 +186,10 @@ def list_employees(branch_id: Optional[int] = None, brand_id: Optional[int] = No
             "last_working_date": str(emp.last_working_date) if emp.last_working_date else "",
             "residency_expiry": str(emp.residency_expiry) if emp.residency_expiry else "",
             "health_card_expiry": str(emp.health_card_expiry) if emp.health_card_expiry else "",
+            "nationality": emp.nationality or "", "department": emp.department or "",
+            "whatsapp_number": emp.whatsapp_number or "",
+            "preferred_language": emp.preferred_language or "",
+            "whatsapp_opt_in": emp.whatsapp_opt_in is not False,
             "is_active": emp.is_active,
         }
         result.append(d)
@@ -246,6 +250,11 @@ def create_employee(
     last_working_date: str = Form(""),
     residency_expiry: str = Form(""),
     health_card_expiry: str = Form(""),
+    nationality: Optional[str] = Form(None),
+    department: Optional[str] = Form(None),
+    whatsapp_number: Optional[str] = Form(None),
+    preferred_language: Optional[str] = Form(None),
+    whatsapp_opt_in: Optional[bool] = Form(None),
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     if user.role not in SALARY_VISIBLE_ROLES:
@@ -279,10 +288,33 @@ def create_employee(
         residency_expiry=date.fromisoformat(residency_expiry) if residency_expiry else None,
         health_card_expiry=date.fromisoformat(health_card_expiry) if health_card_expiry else None,
     )
+    _apply_contact_fields(emp, nationality, department, whatsapp_number, preferred_language, whatsapp_opt_in)
     db.add(emp)
     db.commit()
     db.refresh(emp)
     return emp
+
+
+def _apply_contact_fields(emp: Employee, nationality, department, whatsapp_number, preferred_language,
+                          whatsapp_opt_in):
+    from app.services.whatsapp import LANGUAGES, normalize_phone
+    if nationality is not None:
+        emp.nationality = nationality.strip() or None
+    if department is not None:
+        emp.department = department.strip() or None
+    if whatsapp_number is not None:
+        raw = whatsapp_number.strip()
+        normalized = normalize_phone(raw) if raw else None
+        if raw and not normalized:
+            raise HTTPException(400, "Invalid WhatsApp number. Use +965 followed by 8 digits, or the full international number.")
+        emp.whatsapp_number = normalized
+    if preferred_language is not None:
+        lang = preferred_language.strip()
+        if lang and lang not in LANGUAGES:
+            raise HTTPException(400, "Unsupported language")
+        emp.preferred_language = lang or None
+    if whatsapp_opt_in is not None:
+        emp.whatsapp_opt_in = whatsapp_opt_in
 
 
 @router.put("/employees/{emp_id}")
@@ -302,6 +334,11 @@ def update_employee(
     last_working_date: str = Form(""),
     residency_expiry: str = Form(""),
     health_card_expiry: str = Form(""),
+    nationality: Optional[str] = Form(None),
+    department: Optional[str] = Form(None),
+    whatsapp_number: Optional[str] = Form(None),
+    preferred_language: Optional[str] = Form(None),
+    whatsapp_opt_in: Optional[bool] = Form(None),
     db: Session = Depends(get_db), user: User = Depends(get_current_user),
 ):
     can_edit_salary = user.role in SALARY_VISIBLE_ROLES
@@ -337,6 +374,7 @@ def update_employee(
     emp.last_working_date = date.fromisoformat(last_working_date) if last_working_date else None
     emp.residency_expiry = date.fromisoformat(residency_expiry) if residency_expiry else None
     emp.health_card_expiry = date.fromisoformat(health_card_expiry) if health_card_expiry else None
+    _apply_contact_fields(emp, nationality, department, whatsapp_number, preferred_language, whatsapp_opt_in)
     db.commit()
     db.refresh(emp)
     return emp
