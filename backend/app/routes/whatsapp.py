@@ -268,11 +268,12 @@ def connect_webhook(brand_id: int, request: Request, db: Session = Depends(get_d
         s.webhook_token = secrets.token_urlsafe(24)
     url = f"{_public_url(request)}/api/whatsapp/webhook/{s.webhook_token}"
     try:
-        existing = [w for w in client.list_webhooks() if w.get("url") == url]
-        if existing:
-            s.webhook_id = existing[0].get("id")
-        else:
-            s.webhook_id = client.create_webhook(url, WEBHOOK_EVENTS).get("id") or "registered"
+        registered = {e for w in client.list_webhooks() if w.get("url") == url for e in (w.get("events") or [])}
+        ids = []
+        for event in WEBHOOK_EVENTS:
+            if event not in registered:
+                ids.append(client.create_webhook(url, [event]).get("id") or "registered")
+        s.webhook_id = s.webhook_id or (ids[0] if ids else "registered")
     except ProviderError as e:
         raise HTTPException(400, str(e))
     db.commit()
