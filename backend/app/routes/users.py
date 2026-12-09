@@ -43,6 +43,18 @@ def _parse_expires(raw: Optional[str]) -> Optional[datetime]:
     return dt.astimezone(timezone.utc)
 
 
+INVENTORY_ROLES = ("owner", "purchasing", "workshop", "viewer")
+
+
+def _parse_inventory_role(raw: Optional[str]) -> Optional[str]:
+    raw = (raw or "").strip().lower()
+    if not raw or raw == "none":
+        return None
+    if raw not in INVENTORY_ROLES:
+        raise HTTPException(400, "Invalid inventory role")
+    return raw
+
+
 @router.get("/")
 def list_users(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     if user.role not in ("owner", "manager", "accountant"):
@@ -75,6 +87,7 @@ def list_users(db: Session = Depends(get_db), user: User = Depends(get_current_u
             "login_count": u.login_count or 0,
             "allowed_tabs": u.get_allowed_tabs(),
             "allowed_brands": u.get_allowed_brands(),
+            "inventory_role": u.inventory_role,
         }
         for u in users
     ]
@@ -89,6 +102,7 @@ def create_user(
     branch_id: Optional[int] = Form(None),
     allowed_brands: Optional[str] = Form(None),
     expires_at: Optional[str] = Form(None),
+    inventory_role: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -105,6 +119,7 @@ def create_user(
         branch_id=branch_id if role == "staff" else None,
         is_active=True,
         expires_at=_parse_expires(expires_at),
+        inventory_role=_parse_inventory_role(inventory_role),
     )
     new_user.set_allowed_brands(_parse_brands(allowed_brands))
     db.add(new_user)
@@ -124,6 +139,7 @@ def update_user(
     allowed_brands: Optional[str] = Form(None),
     is_active: str = Form(None),
     expires_at: Optional[str] = Form(None),
+    inventory_role: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -153,6 +169,8 @@ def update_user(
         target.set_allowed_brands(_parse_brands(allowed_brands))
     if expires_at is not None:
         target.expires_at = _parse_expires(expires_at)
+    if inventory_role is not None:
+        target.inventory_role = _parse_inventory_role(inventory_role)
     db.commit()
     return {"message": "User updated"}
 

@@ -8,7 +8,7 @@ from sqlalchemy import inspect, text
 from app.database import Base, engine, UPLOAD_DIR, SessionLocal
 from app.models import *  # noqa: F401,F403 — register all models
 from app.utils.auth import hash_password
-from app.routes import auth, branches, expenses, hr, dashboard, cash, export, email, users, renewals, eos, whatsapp
+from app.routes import auth, branches, expenses, hr, dashboard, cash, export, email, users, renewals, eos, whatsapp, inventory
 
 app = FastAPI(title="HRM System")
 
@@ -35,6 +35,7 @@ app.include_router(users.router)
 app.include_router(renewals.router)
 app.include_router(eos.router)
 app.include_router(whatsapp.router)
+app.include_router(inventory.router)
 
 
 @app.get("/healthz")
@@ -87,6 +88,8 @@ _ADDED_COLUMNS = [
     ("employees", "preferred_language", "VARCHAR"),
     ("employees", "whatsapp_opt_in", "BOOLEAN DEFAULT TRUE"),
     ("employees", "whatsapp_last_inbound_at", "TIMESTAMP"),
+    ("brands", "inventory_enabled", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("users", "inventory_role", "VARCHAR"),
 ]
 
 

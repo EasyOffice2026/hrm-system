@@ -5,9 +5,11 @@ import { useBrand } from "../contexts/BrandContext";
 import {
   LayoutDashboard, Receipt, Users, LogOut, Menu, X, Banknote, Settings, FileText,
   Building2, ChevronDown, Globe, IdCard, CalendarCheck, HandCoins, Wallet,
-  PanelLeftClose, PanelLeftOpen, Languages, ChevronsUpDown, Check, MessageCircle,
+  PanelLeftClose, PanelLeftOpen, Languages, ChevronsUpDown, Check, MessageCircle, Boxes,
 } from "lucide-react";
 import { useWhatsApp } from "./whatsappApi";
+import { openInventory, useInventoryAccess } from "./inventoryApi";
+import { toastError } from "./toastStore";
 import { useEffect, useRef, useState } from "react";
 import Logo from "./Logo";
 import { Avatar } from "./ui";
@@ -32,6 +34,9 @@ const NAV_GROUPS: NavGroup[] = [
   { key: "nav_compliance", items: [
     { path: "/renewals", icon: IdCard, key: "renewals", roles: ["owner", "manager", "accountant", "personnel", "personnel_manager"] },
     { path: "/contracts", icon: FileText, key: "contracts_tab", roles: ["owner", "manager", "accountant"] },
+  ]},
+  { key: "nav_operations", items: [
+    { path: "/inventory", icon: Boxes, key: "inventory" },
   ]},
   { key: "nav_finance", items: [
     { path: "/cash", icon: Banknote, key: "cash_management" },
@@ -90,8 +95,10 @@ export default function Layout() {
       : t("select_company");
 
   const wa = useWhatsApp();
+  const inventoryAccess = useInventoryAccess();
   const visible = (item: NavItem) => {
     if (item.key === "whatsapp") return wa.can_send;
+    if (item.key === "inventory") return inventoryAccess && !!selectedBrand;
     if (item.roles && !item.roles.includes(user?.role || "")) return false;
     if (["personnel", "personnel_manager"].includes(user?.role || "") && !PERSONNEL_NAV.includes(item.key)) return false;
     if (user?.role === "owner" || !user?.allowed_tabs) return true;
@@ -183,12 +190,19 @@ export default function Layout() {
               {collapsed && <div className="hidden md:block mx-3 my-2 border-t border-white/10" />}
               {group.items.map(({ path, icon: Icon, key }) => {
                 const active = location.pathname === path;
+                const external = key === "inventory";
                 return (
                   <Link
                     key={path}
                     to={path}
                     title={t(key)}
-                    onClick={() => setSidebarOpen(false)}
+                    onClick={e => {
+                      setSidebarOpen(false);
+                      if (external) {
+                        e.preventDefault();
+                        if (selectedBrand) openInventory(selectedBrand.id).catch(err => toastError((err as Error).message));
+                      }
+                    }}
                     className={`group relative flex items-center gap-3 rounded-lg my-0.5 text-sm font-medium transition-colors
                       ${collapsed ? "md:justify-center md:px-0 md:py-2.5 px-3 py-2" : "px-3 py-2"}
                       ${active
