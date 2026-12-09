@@ -10,6 +10,7 @@ class Brand(Base):
     name_en = Column(String, nullable=False)
     name_ar = Column(String, nullable=True)
     status = Column(String, default="active")  # active, inactive
+    inventory_enabled = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 

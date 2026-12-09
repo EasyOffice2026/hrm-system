@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { apiGet, apiFetch } from "../contexts/api";
 import BrandManagementPage from "./BrandManagementPage";
 import WhatsAppSettings from "../components/WhatsAppSettings";
+import InventorySettings from "../components/InventorySettings";
+import { INVENTORY_ROLES } from "../components/inventoryApi";
 import { useAuth } from "../contexts/AuthContext";
 
 interface SmtpConfig {
@@ -29,6 +31,7 @@ interface UserItem {
   is_expired: boolean;
   allowed_tabs: string[] | null;
   allowed_brands: number[] | null;
+  inventory_role: string | null;
 }
 
 interface BranchItem {
@@ -72,6 +75,7 @@ export default function SettingsPage() {
   const [uRole, setURole] = useState("staff");
   const [uBranchId, setUBranchId] = useState<string>("");
   const [uAllowedBrands, setUAllowedBrands] = useState<number[]>([]);
+  const [uInventoryRole, setUInventoryRole] = useState("");
   const [uExpiresAt, setUExpiresAt] = useState("");
   const [uMsg, setUMsg] = useState("");
   const [uMsgType, setUMsgType] = useState<"success" | "error">("success");
@@ -175,6 +179,7 @@ export default function SettingsPage() {
     setURole("staff");
     setUBranchId("");
     setUAllowedBrands([]);
+    setUInventoryRole("");
     setUExpiresAt("");
     setEditingUser(null);
     setShowUserForm(false);
@@ -187,6 +192,7 @@ export default function SettingsPage() {
     setURole(u.role);
     setUBranchId(u.branch_id ? String(u.branch_id) : "");
     setUAllowedBrands(u.allowed_brands || []);
+    setUInventoryRole(u.inventory_role || "");
     setUExpiresAt(u.expires_at ? u.expires_at.slice(0, 10) : "");
     setUPassword("");
     setShowUserForm(true);
@@ -201,6 +207,7 @@ export default function SettingsPage() {
     if (uPassword) fd.append("password", uPassword);
     fd.append("branch_id", uRole === "staff" ? (uBranchId || "") : "");
     fd.append("allowed_brands", uAllowedBrands.join(","));
+    fd.append("inventory_role", uRole === "owner" ? "" : (uInventoryRole || "none"));
     fd.append("expires_at", uExpiresAt ? `${uExpiresAt}T23:59:59+00:00` : "");
 
     try {
@@ -392,6 +399,8 @@ export default function SettingsPage() {
 
       {currentUser?.role === "owner" && <WhatsAppSettings />}
 
+      {currentUser?.role === "owner" && <InventorySettings />}
+
       {/* Branch Management (owner, manager, accountant) */}
       {["owner", "manager", "accountant"].includes(currentUser?.role || "") && (
         <div className="card p-5 max-w-4xl mb-6">
@@ -571,6 +580,17 @@ export default function SettingsPage() {
                 ))}
               </div>
             </div>
+            {uRole !== "owner" && (
+              <div>
+                <label className="block text-sm font-medium mb-1">{t("inv_role")}</label>
+                <select value={uInventoryRole} onChange={e => setUInventoryRole(e.target.value)}
+                  className="px-3 py-2 border rounded-lg text-sm">
+                  <option value="">{t("inv_role_none")}</option>
+                  {INVENTORY_ROLES.map(r => <option key={r} value={r}>{t(`inv_role_${r}`)}</option>)}
+                </select>
+                <p className="text-xs text-gray-500 mt-1">{t("inv_role_hint")}</p>
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium mb-1">{t("access_expires")}</label>
               <input type="date" value={uExpiresAt} onChange={e => setUExpiresAt(e.target.value)}

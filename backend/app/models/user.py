@@ -20,6 +20,7 @@ class User(Base):
     login_count = Column(Integer, default=0, nullable=False)
     allowed_tabs = Column(Text, nullable=True)  # JSON array of allowed tab keys, null = all
     allowed_brands = Column(Text, nullable=True)  # JSON array of brand ids, null = all/derive from branch
+    inventory_role = Column(String, nullable=True)  # owner, purchasing, workshop, viewer; null = no inventory access
 
     def is_expired(self) -> bool:
         if self.expires_at is None:
