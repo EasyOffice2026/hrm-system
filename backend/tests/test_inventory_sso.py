@@ -2,7 +2,7 @@ import os
 import tempfile
 
 _db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{_db.name}")
+os.environ["DATABASE_URL"] = f"sqlite:///{_db.name}"
 os.environ["WA_WORKER_DISABLED"] = "1"
 
 import pytest  # noqa: E402
@@ -76,6 +76,13 @@ def test_denied_cases(env):
     assert c.post("/api/inventory/sso", json={"brand_id": ids["other"]}, headers=h["outsider"]).status_code == 403
     assert c.post("/api/inventory/sso", json={"brand_id": ids["other"]}, headers=h["owner"]).status_code == 403
     assert c.post("/api/inventory/sso", json={"brand_id": ids["yas"]}).status_code == 401
+
+
+def test_not_available_without_secret(env, monkeypatch):
+    c, h, ids = env
+    monkeypatch.delenv("INVENTORY_SSO_SECRET")
+    assert c.get(f"/api/inventory/status?brand_id={ids['yas']}", headers=h["mgr"]).json()["available"] is False
+    assert c.post("/api/inventory/sso", json={"brand_id": ids["yas"]}, headers=h["mgr"]).status_code == 503
 
 
 def test_settings_owner_only(env):

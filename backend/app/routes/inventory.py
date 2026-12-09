@@ -50,7 +50,8 @@ def _brand(db: Session, user: User, brand_id: Optional[int]) -> Optional[Brand]:
 @router.get("/status")
 def status(brand_id: Optional[int] = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     role = inventory_role(user)
-    return {"available": bool(role and _brand(db, user, brand_id)), "role": role}
+    configured = bool(os.environ.get("INVENTORY_SSO_SECRET"))
+    return {"available": bool(configured and role and _brand(db, user, brand_id)), "role": role}
 
 
 @router.post("/sso")
